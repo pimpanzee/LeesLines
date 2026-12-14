@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_CONFIG as cfg } from '../../geometry/index';
+import { App } from '../app/App';
+import { Calculator } from '../screens/Calculator';
+
+afterEach(cleanup);
+
+const results = () => screen.getByRole('region', { name: 'Results' });
+const chip = (name: string) => within(results()).getByRole('button', { name: new RegExp(`^${name}:`) });
+
+describe('Calculator', () => {
+  it('shows the T3 example from the geometry engine, rounded for display', () => {
+    render(<Calculator cfg={cfg} />);
+    expect(screen.getByText(/Example line \(golden test T3\)/)).toBeInTheDocument();
+    expect(chip('Visual target board')).toHaveTextContent('25.0');
+    expect(chip('Visual target distance')).toHaveTextContent('15.0 ft');
+    expect(chip('Focal point board')).toHaveTextContent('-4.0'); // −3.80 → nearest 0.5
+    expect(chip('Launch angle')).toHaveTextContent('3.2°');
+    expect(within(results()).getByText('ball-side gutter')).toBeInTheDocument();
+    expect(screen.getByText(/Focal point is 4\.3 boards into the ball-side gutter/)).toBeInTheDocument();
+  });
+
+  it('shows the exact value, source and inputs on tap', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    await user.click(chip('Focal point board'));
+    expect(chip('Focal point board')).toHaveAttribute('aria-expanded', 'true');
+    const note = within(results()).getByRole('note');
+    expect(note).toHaveTextContent(/Exact: -3\.8/);
+    expect(note).toHaveTextContent('Source: computed');
+    expect(note).toHaveTextContent('Formula: x0 + m·y');
+  });
+
+  it('names missing feet measurements instead of guessing', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    expect(within(results()).getAllByText('missing: laydown offset')).toHaveLength(2);
+    await user.type(screen.getByRole('textbox', { name: /Laydown offset/ }), '3');
+    expect(chip('Slide position')).toHaveTextContent('37.5'); // 37.6 → 37.5
+    expect(within(results()).getByText('missing: drift')).toBeInTheDocument();
+  });
+
+  it('asks for another locked point when only one is locked', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    await user.click(screen.getByRole('button', { name: 'Unlock visual target' }));
+    expect(within(results()).getByText(/Needs one more locked point/)).toBeInTheDocument();
+    expect(screen.getByTestId('lane-svg').querySelectorAll('[data-testid^="marker-"]')).toHaveLength(0);
+  });
+
+  it('reports a structured error for input that is not a number', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    const field = screen.getByRole('textbox', { name: /^Pattern length/ });
+    await user.clear(field);
+    await user.type(field, 'abc');
+    expect(screen.getByText(/pattern length must be a finite number/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('sets the visual target distance from an arrow', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    await user.click(screen.getByRole('button', { name: '25 arrow, 14 ft' }));
+    expect(chip('Visual target distance')).toHaveTextContent('14.0 ft');
+    expect(screen.queryByText(/Example line/)).not.toBeInTheDocument();
+  });
+
+  it('keeps handed numbers when switching hands, and mirrors only the drawing', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    const before = screen.getByTestId('marker-exit').querySelector('circle')?.getAttribute('cx');
+    await user.click(screen.getByRole('radio', { name: 'Left' }));
+    expect(chip('Visual target board')).toHaveTextContent('25.0');
+    const after = screen.getByTestId('marker-exit').querySelector('circle')?.getAttribute('cx');
+    expect(after).not.toBe(before);
+  });
+
+  it('labels Kegel rules as Kegel defaults and the laydown gap as an app extension', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    await user.click(screen.getByRole('radio', { name: 'Kegel canonical' }));
+    const field = screen.getByRole('textbox', { name: /^Pattern length/ });
+    await user.clear(field);
+    await user.type(field, '43');
+    expect(within(results()).getByText('Feet: slide (Kegel default)')).toBeInTheDocument();
+    expect(chip('Kegel slide')).toHaveTextContent('18.0');
+    expect(chip('Visual target board')).toHaveTextContent('12.0'); // 11.81 → 12.0
+    expect(within(results()).getByText(/App extension: Kegel's feet assume the laydown at 12\.0/)).toBeInTheDocument();
+    expect(chip('Laydown gap')).toHaveTextContent('-0.3');
+  });
+
+  it('shows the lateral scale badge and switches to true scale', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    expect(screen.getByTestId('scale-badge')).toHaveTextContent(/lateral ×\d+/);
+    await user.click(screen.getByRole('checkbox', { name: 'True scale' }));
+    expect(screen.getByTestId('scale-badge')).toHaveTextContent('true scale');
+  });
+
+  it('marks the off-lane focal hollow and locked points with a lock', () => {
+    render(<Calculator cfg={cfg} />);
+    expect(screen.getByRole('img', { name: 'Focal point, off the lane' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Exit point, locked' })).toBeInTheDocument();
+  });
+});
+
+describe('App', () => {
+  it('opens on the calculator and keeps its inputs across tabs', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByRole('textbox', { name: /Laydown offset/ }), '3');
+    await user.click(screen.getByRole('button', { name: 'How it works' }));
+    expect(screen.getByRole('heading', { name: 'How this is calculated' })).toBeInTheDocument();
+    expect(screen.getAllByText('not set').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('row', { name: /Arrow distances/ })).toHaveTextContent('from your diagram');
+    await user.click(screen.getByRole('button', { name: 'Calculator' }));
+    expect(screen.getByRole('textbox', { name: /Laydown offset/ })).toHaveValue('3');
+  });
+});

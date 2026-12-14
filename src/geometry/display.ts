@@ -61,3 +61,18 @@ export function displayDelta(d: Board, cfg: LaneConfig): DisplayValue {
 export function displayAngle(deg: number, cfg: LaneConfig): DisplayValue {
   return format(deg, cfg.display.angleStepDeg, cfg, '°');
 }
+
+/** A distance in feet: nearest 0.1 ft, e.g. "60.9 ft". */
+export function displayFeet(y: number, cfg: LaneConfig): DisplayValue {
+  return format(y, cfg.display.feetStep, cfg, ' ft');
+}
+
+/** Significant digits kept in the "exact" view: drops floating-point noise like −3.799999999999997. */
+const EXACT_SIGNIFICANT_DIGITS = 12;
+
+/** Text for the exact view: full precision without float noise. Non-finite values show as a dash. */
+export function formatExact(value: number): string {
+  if (!Number.isFinite(value)) return NO_VALUE;
+  const v = Number(value.toPrecision(EXACT_SIGNIFICANT_DIGITS));
+  return String(v === 0 ? 0 : v);
+}

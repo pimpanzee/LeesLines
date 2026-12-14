@@ -10,6 +10,7 @@ import {
   displayDelta,
   feetChain,
   feetToEyesRatio,
+  formatExact,
   generateAlignments,
   kegelExitBoard,
   laydownFromSlide,
@@ -390,5 +391,15 @@ describe('display (decision E)', () => {
   it('shows angles to 0.1° and non-finite values as a dash', () => {
     expect(displayAngle(2.2344, cfg).shown).toBe('2.2°');
     expect(displayBoard(NaN, cfg)).toEqual({ shown: '—', rounded: null, exact: null });
+  });
+});
+
+describe('formatExact', () => {
+  it('keeps real precision and drops float noise', () => {
+    expect(formatExact(23.125)).toBe('23.125');
+    expect(formatExact(-3.799999999999997)).toBe('-3.8');
+    expect(formatExact(1 / 3)).toBe('0.333333333333');
+    expect(formatExact(-0)).toBe('0');
+    expect(formatExact(NaN)).toBe('—');
   });
 });
