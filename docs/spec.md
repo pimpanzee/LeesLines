@@ -75,8 +75,11 @@ Constants live in one config module, can be overridden in settings, and are show
 | Board width | 41.5 in / 39 = 1.0641 in |
 | Gutter width | 9.25 in ≈ 8.69 boards (ball-side gutter spans x 0.5 → −8.19) |
 | Capping/divider to the adjacent lane | configurable. **Unset** (no default) until I give a measured value |
-| Arrow distances | configurable **per arrow** (they form a V). Default every arrow to 15 ft until I give measured values. In v1 the visual target distance is a plain number and "at the arrows" is a 15 ft preset. Solving where the line crosses the V waits for measured values (decision O) |
-| Arrows | boards 5, 10, 15, 20, 25, 30, 35 |
+| Arrow distances | configurable **per arrow** (they form a V). The per-arrow defaults are in the Arrows row below (decision U). In v1 the visual target distance is a plain number and "at the arrows" is a 15 ft preset. Solving where the line crosses the V waits for measured values (decision O) |
+| Arrows | boards 5, 10, 15, 20, 25, 30, 35. Distances (user-supplied diagram, decision U): 5/35 at 12 ft, 10/30 at 13 ft, 15/25 at 14 ft, 20 at 15 ft |
+| Lane dots | boards 3, 5, 8, 11, 14 and 26, 29, 32, 35, 37, at 7.5 ft (user-supplied diagram, decision U) |
+| Range finders | boards 10 and 30 from 40 to 43 ft; boards 15 and 25 from 34 to 37 ft (user-supplied photo, decision U) |
+| Foul-line and approach dots | boards 5, 10, 15, 20 (larger), 25, 30, 35, at the foul line and in rows 12 ft and 15 ft behind it (user-supplied diagram, decision U) |
 | Headpin center | y = 60 ft, x = 20 |
 | Pin spacing | 12 in center to center (11.277 boards). Row spacing 0.866 ft. Rows at y = 60, 60.866, 61.732, 62.598 |
 | Pin max diameter | 4.766 in (radius 2.2395 boards). Pin parts: center ± radius for the edges |
@@ -282,3 +285,17 @@ Resolved with the owner before Phase 1. The sections above already include these
 | R | Compare angles | Runs on laydown deltas; absolute slide needs the offset (§7) |
 | S | Generator slide 40 | Kept, with the off-approach warning (§7) |
 | T | Short patterns | A Kegel exit off the lane is kept unclamped, with a warning (§3) |
+| U | Lane markings | Arrow V 12/13/14/15 ft, lane dots at 7.5 ft, range finders, foul-line and approach dots at 12 and 15 ft, all from your diagrams (§4) |
+
+### Phase 2 decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| V | Lateral scale | ×N fits the lane plus both gutters to the screen width, rounded to a whole number and shown in the badge; true-scale toggle (§6) |
+| W | Checkpoint | Phase 2 stops after 2a (static lane and calculator) for review, then 2b (gestures) |
+| X | Navigation | Only built screens: Calculator (default) and "How this is calculated" with the assumptions list. Later tabs arrive with their phases |
+| Y | Locked drag | Dragging a locked visual target or focal changes its board only; distance changes only in the panel |
+| Z | Unlocked pin-part drag | Snaps to the nearest pin part in that row, then locks and re-solves |
+| AA | First screen | Extended mode with golden test T3 (PL 40, exit 9, VT 25 at 15 ft), labeled "example line" |
+| AB | Offset and drift before Phase 4 | Session-only fields, blank by default, so feet show the named gaps |
+
