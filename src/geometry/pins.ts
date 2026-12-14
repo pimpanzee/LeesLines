@@ -107,3 +107,20 @@ export function pinZoneAt(x: Board, y: Feet, hand: Hand, cfg: LaneConfig): PinZo
   }
   return best;
 }
+
+/**
+ * Decision Z: the pin part nearest to handed x among the pins in a row.
+ * Ties go to the earlier pin and part in table order.
+ */
+export function nearestPinPart(x: Board, rowY: Feet, hand: Hand, cfg: LaneConfig): { pin: PinNumber; part: PinPart } | null {
+  if (!Number.isFinite(x)) return null;
+  const inRow = PIN_NUMBERS.filter((p) => Math.abs(pinRowY(p, cfg) - rowY) < cfg.sameYEpsilonFt);
+  let best: { pin: PinNumber; part: PinPart; d: number } | null = null;
+  for (const pin of inRow) {
+    for (const part of PIN_PARTS) {
+      const d = Math.abs(pinPartPoint(pin, part, hand, cfg).x - x);
+      if (best === null || d < best.d) best = { pin, part, d };
+    }
+  }
+  return best && { pin: best.pin, part: best.part };
+}

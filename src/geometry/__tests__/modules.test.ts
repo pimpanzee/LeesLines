@@ -11,6 +11,7 @@ import {
   feetChain,
   feetToEyesRatio,
   formatExact,
+  nearestPinPart,
   generateAlignments,
   kegelExitBoard,
   laydownFromSlide,
@@ -401,5 +402,18 @@ describe('formatExact', () => {
     expect(formatExact(1 / 3)).toBe('0.333333333333');
     expect(formatExact(-0)).toBe('0');
     expect(formatExact(NaN)).toBe('—');
+  });
+});
+
+describe('nearestPinPart (decision Z)', () => {
+  it('snaps to the nearest part among the pins in that row', () => {
+    const row2 = pinRowY(3, cfg);
+    expect(nearestPinPart(12.3, row2, 'right', cfg)).toEqual({ pin: 3, part: 'outsideEdge' });
+    expect(nearestPinPart(14.4, row2, 'right', cfg)).toEqual({ pin: 3, part: 'center' });
+    expect(nearestPinPart(26.5, row2, 'right', cfg)).toEqual({ pin: 2, part: 'insideBase' }); // 2-pin center 25.64, inside base 26.64
+    // Far off the lane still snaps (to the outermost part) rather than failing.
+    expect(nearestPinPart(-5, pinRowY(7, cfg), 'right', cfg)).toEqual({ pin: 10, part: 'outsideEdge' });
+    expect(nearestPinPart(NaN, row2, 'right', cfg)).toBeNull();
+    expect(nearestPinPart(12, 61, 'right', cfg)).toBeNull(); // not a pin row
   });
 });

@@ -6,6 +6,9 @@ import {
   arrowDistance,
   feetChain,
   kegelCanonical,
+  laydownFromSlide,
+  nearestPinPart,
+  pinRowY,
   solve,
   type FeetChain,
   type FocalSpec,
@@ -22,6 +25,9 @@ import {
 
 export type Mode = 'extended' | 'kegel';
 
+/** Anything the lane can drag or assign a board to. */
+export type MarkerId = PointId | 'slide';
+
 export interface CalcState {
   readonly mode: Mode;
   readonly hand: Hand;
@@ -37,6 +43,8 @@ export interface CalcState {
   readonly trueScale: boolean;
   /** True while the opening example is untouched (decision AA). */
   readonly isExample: boolean;
+  /** The point a tapped board goes to (spec §6). */
+  readonly activePoint: MarkerId;
 }
 
 const UNLOCKED: LockState = { locked: false, x: null };
@@ -60,7 +68,15 @@ export const INITIAL_STATE: CalcState = {
   kegelFocal: { pin: 3, part: 'outsideEdge' },
   trueScale: false,
   isExample: true,
+  activePoint: 'visualTarget',
 };
+
+/** Interaction steps for drags (view choices, not bowling facts). */
+export interface DragSteps {
+  readonly boardStep: number;
+  readonly distanceStepFt: number;
+  readonly distanceMarginFt: number;
+}
 
 export type CalcAction =
   | { type: 'setMode'; mode: Mode }
@@ -78,6 +94,11 @@ export type CalcAction =
   | { type: 'setDrift'; value: number | null }
   | { type: 'setKegelFocal'; pin: PinNumber; part: PinPart }
   | { type: 'setTrueScale'; value: boolean }
+  | { type: 'setActive'; id: MarkerId }
+  /** A marker dragged to handed (x, y): applies decisions L, Y, Z and M. */
+  | { type: 'dragPoint'; id: MarkerId; x: number; y: number; cfg: LaneConfig; steps: DragSteps }
+  /** A tapped board, given to the active point (spec §6). */
+  | { type: 'assignBoard'; board: number; cfg: LaneConfig }
   | { type: 'reset' };
 
 function touched(state: CalcState, patch: Partial<CalcState>): CalcState {
@@ -122,9 +143,74 @@ export function calcReducer(state: CalcState, action: CalcAction): CalcState {
     case 'setTrueScale':
       // A view toggle: it doesn't change the line, so the example label stays.
       return { ...state, trueScale: action.value };
+    case 'setActive':
+      return { ...state, activePoint: action.id };
+    case 'dragPoint':
+      return dragPoint(state, action.id, action.x, action.y, action.cfg, action.steps);
+    case 'assignBoard':
+      return placeBoard(state, state.activePoint, action.board, action.cfg);
     case 'reset':
       return INITIAL_STATE;
   }
+}
+
+function snap(v: number, step: number): number {
+  return Math.round(v / step) * step;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+/**
+ * Put a point on a board. Locks it there (decision L), snaps a pin-part focal
+ * to the nearest pin part (decision Z), and turns a slide into a laydown
+ * through the offset (decision M; no-op without an offset).
+ */
+function placeBoard(state: CalcState, id: MarkerId, x: number, cfg: LaneConfig): CalcState {
+  if (!Number.isFinite(x)) return state;
+  const focalPin = state.mode === 'kegel' ? state.kegelFocal : state.focal.kind === 'pinPart' ? state.focal : null;
+  if (id === 'focal' && focalPin) {
+    const np = nearestPinPart(x, pinRowY(focalPin.pin, cfg), state.hand, cfg);
+    if (!np) return state;
+    if (state.mode === 'kegel') return touched(state, { kegelFocal: np });
+    return touched(state, { focal: { kind: 'pinPart', ...np }, points: { ...state.points, focal: { locked: true, x: null } } });
+  }
+  // Kegel mode derives the other points from its rules.
+  if (state.mode === 'kegel') return state;
+  if (id === 'slide') {
+    const d = laydownFromSlide(x, state.laydownOffset);
+    if (d.status !== 'ok') return state;
+    return touched(state, { points: { ...state.points, laydown: { locked: true, x: d.value.value } } });
+  }
+  return touched(state, { points: { ...state.points, [id]: { locked: true, x } } });
+}
+
+/** Spec §5 drag rules with decisions L, Y, Z, M. */
+function dragPoint(state: CalcState, id: MarkerId, x: number, y: number, cfg: LaneConfig, steps: DragSteps): CalcState {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return state;
+  const pl = state.patternLength;
+  const margin = steps.distanceMarginFt;
+  const distance = (lo: number, hi: number) => clamp(snap(y, steps.distanceStepFt), lo, hi);
+
+  // An unlocked visual target slides along the line: its distance changes (spec §5).
+  const vtUnlocked = state.mode === 'kegel' || !state.points.visualTarget.locked;
+  if (id === 'visualTarget' && vtUnlocked) {
+    const hi = pl !== null && Number.isFinite(pl) ? pl - margin : Number.POSITIVE_INFINITY;
+    return touched(state, { visualTargetY: distance(margin, hi) });
+  }
+  // An unlocked deck or off-lane focal slides along the line too.
+  if (id === 'focal' && state.mode === 'extended' && !state.points.focal.locked && state.focal.kind !== 'pinPart') {
+    const exitY = pl !== null && Number.isFinite(pl) ? pl : 0;
+    if (state.focal.kind === 'deckBoard') {
+      const focal = { kind: 'deckBoard' as const, y: distance(cfg.headpinY, cfg.pinDeckEndY ?? Number.POSITIVE_INFINITY) };
+      return touched(state, { focal });
+    }
+    const name = state.focal.reference?.name.trim() || 'Dragged distance (name a real object)';
+    return touched(state, { focal: { kind: 'offLane', reference: { name, y: distance(exitY + margin, Number.POSITIVE_INFINITY) } } });
+  }
+  // Everything else moves sideways only (decision Y) and is locked where it lands (decision L).
+  return placeBoard(state, id, snap(x, steps.boardStep), cfg);
 }
 
 export type CalcView =

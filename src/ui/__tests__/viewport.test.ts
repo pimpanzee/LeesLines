@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG as cfg, pinRowY } from '../../geometry/index';
-import { absToPx, handedToPx, makeViewport, pxToAbs, pxToY, yToPx } from '../lane/viewport';
+import { absToPx, boardPx, clampZoomPan, handedToPx, makeViewport, NO_ZOOM, panBy, pxToAbs, pxToLane, pxToY, yToPx, zoomAbout } from '../lane/viewport';
+import { LAYOUT } from '../lane/layout';
 
 const lastRow = pinRowY(7, cfg);
 const phone = { widthPx: 360, heightPx: 480, hand: 'right' as const, trueScale: false, keepInViewX: [] };
@@ -43,5 +44,24 @@ describe('viewport', () => {
     const wide = makeViewport({ ...phone, keepInViewX: [-30] }, cfg, lastRow);
     expect(wide.xAbsMin).toBeLessThan(base.xAbsMin);
     expect(wide.xAbsMin).toBeLessThanOrEqual(-30);
+  });
+
+  it('zooms about a fixed screen point and round-trips while zoomed and panned', () => {
+    const base = makeViewport(phone, cfg, lastRow);
+    const before = pxToLane(base, 100, 200, cfg);
+    const zp = zoomAbout(NO_ZOOM, 3, 100, 200, phone.widthPx, phone.heightPx);
+    const vp = makeViewport(phone, cfg, lastRow, zp);
+    const after = pxToLane(vp, 100, 200, cfg);
+    expect(after.x).toBeCloseTo(before.x, 9);
+    expect(after.y).toBeCloseTo(before.y, 9);
+    expect(boardPx(vp)).toBeCloseTo(base.pxPerBoard * 3, 9);
+    const panned = makeViewport(phone, cfg, lastRow, panBy(zp, -20, 15, phone.widthPx, phone.heightPx));
+    for (const x of [-5, 20, 45]) expect(pxToAbs(panned, absToPx(panned, x))).toBeCloseTo(x, 9);
+  });
+
+  it('keeps zoom within [1, max] and never pans past the drawing', () => {
+    expect(clampZoomPan({ zoom: 0.2, panX: 50, panY: 50 }, 360, 480)).toEqual({ zoom: 1, panX: 0, panY: 0 });
+    expect(clampZoomPan({ zoom: 99, panX: 0, panY: 0 }, 360, 480).zoom).toBe(LAYOUT.maxZoom);
+    expect(clampZoomPan({ zoom: 2, panX: -9999, panY: Number.NaN }, 360, 480)).toEqual({ zoom: 2, panX: -360, panY: 0 });
   });
 });

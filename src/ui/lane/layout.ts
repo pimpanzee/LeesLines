@@ -15,8 +15,11 @@ export const LAYOUT = {
   /** Minimum touch target (spec §6). */
   touchTargetPx: 44,
   /** Show every board number once a board is at least this wide on screen; otherwise every 5th. */
-  allBoardNumbersMinPx: 14,
+  allBoardNumbersMinPx: 24,
   boardNumberEvery: 5,
+  /** When zoomed, board numbers stay at least this far inside the view (px); bottom clears the scale badge. */
+  numbersInsetTopPx: 14,
+  numbersInsetBottomPx: 44,
   /** Pins are drawn as ellipses: height = width × this, capped so rows don't overlap. */
   pinAspect: 0.6,
   /** Max pin height as a share of the on-screen row spacing. */
@@ -28,4 +31,16 @@ export const LAYOUT = {
   /** Arrow glyph length in feet. */
   arrowLengthFt: 1.2,
   rangeFinderWidthBoards: 0.6,
+  /** Pinch/wheel zoom limit. */
+  maxZoom: 8,
+  /** Wheel zoom per notch. */
+  wheelZoomStep: 1.15,
+  /** A pointer that moves less than this is a tap, not a drag (px). */
+  tapSlopPx: 8,
+  /** Dragged boards snap to this step (matches the 0.5-board display). */
+  dragBoardStep: 0.5,
+  /** Dragged distances (unlocked visual target or focal) snap to this step, in ft. */
+  dragDistanceStepFt: 0.5,
+  /** Keeps a dragged visual target strictly between the foul line and the exit point (ft). */
+  dragDistanceMarginFt: 0.5,
 } as const;

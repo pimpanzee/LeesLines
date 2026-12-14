@@ -63,7 +63,7 @@ export function Calculator({ cfg }: { cfg: LaneConfig }) {
       )}
 
       <section className="lane-section" aria-label="Lane">
-        <LaneSvg state={state} view={view} cfg={cfg} />
+        <LaneSvg state={state} view={view} cfg={cfg} dispatch={dispatch} />
         <label className="toggle">
           <input type="checkbox" checked={state.trueScale} onChange={(e) => dispatch({ type: 'setTrueScale', value: e.target.checked })} />
           True scale

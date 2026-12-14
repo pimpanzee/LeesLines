@@ -1,9 +1,9 @@
 /** Which markers the lane draws, from the computed view (spec §6). */
 import { locate, type LaneConfig, type PointId, type SolveResult } from '../../geometry/index';
-import type { CalcState, CalcView } from '../state/calculator';
+import type { CalcState, CalcView, MarkerId } from '../state/calculator';
 import { LAYOUT } from './layout';
 
-export type MarkerId = PointId | 'slide';
+export type { MarkerId };
 
 /** Spec §6 colors. */
 export const MARKER_COLORS: Readonly<Record<MarkerId, string>> = {

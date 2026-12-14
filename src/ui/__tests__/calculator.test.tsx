@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG as cfg } from '../../geometry/index';
@@ -105,6 +105,52 @@ describe('Calculator', () => {
     render(<Calculator cfg={cfg} />);
     expect(screen.getByRole('img', { name: 'Focal point, off the lane' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Exit point, locked' })).toBeInTheDocument();
+  });
+});
+
+describe('Lane gestures', () => {
+  const center = (id: string) => {
+    const dot = screen.getByTestId(`marker-${id}`).querySelectorAll('circle')[0] as SVGCircleElement;
+    return { el: dot, x: Number(dot.getAttribute('cx')), y: Number(dot.getAttribute('cy')) };
+  };
+  const pointer = (el: Element, type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number, y: number) =>
+    fireEvent[type](el, { pointerId: 1, clientX: x, clientY: y, bubbles: true });
+
+  it('dragging the exit point moves its board and keeps it locked', () => {
+    render(<Calculator cfg={cfg} />);
+    const exitBoard = screen.getByRole('textbox', { name: /exit point board/i });
+    expect(exitBoard).toHaveValue('9');
+    const { el, x, y } = center('exit');
+    pointer(el, 'pointerDown', x, y);
+    pointer(el, 'pointerMove', x - 40, y);
+    pointer(el, 'pointerUp', x - 40, y);
+    expect(exitBoard).not.toHaveValue('9');
+    expect(Number((exitBoard as HTMLInputElement).value)).toBeGreaterThan(9); // board 1 is on the right
+    expect(screen.getByRole('img', { name: /Exit point, locked, selected/ })).toBeInTheDocument();
+  });
+
+  it('tapping a marker selects it and its lock button locks it where it is', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    const { el, x, y } = center('laydown');
+    pointer(el, 'pointerDown', x, y);
+    pointer(el, 'pointerUp', x, y);
+    expect(screen.getByRole('img', { name: 'Laydown, selected' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lock laydown (lane marker)' }));
+    expect(screen.getByRole('img', { name: 'Laydown, locked, selected' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unlock laydown (lane marker)' })).toBeInTheDocument();
+  });
+
+  it('tapping the lane gives that board to the active point', () => {
+    render(<Calculator cfg={cfg} />);
+    const svg = screen.getByTestId('lane-svg');
+    const vt = center('visualTarget');
+    // Tap 30 px right of the visual target: a lower board for a right-hander.
+    pointer(svg, 'pointerDown', vt.x + 30, vt.y + 60);
+    pointer(svg, 'pointerUp', vt.x + 30, vt.y + 60);
+    const v = Number((screen.getByRole('textbox', { name: /visual target board/i }) as HTMLInputElement).value);
+    expect(Number.isInteger(v)).toBe(true);
+    expect(v).toBeLessThan(25);
   });
 });
 

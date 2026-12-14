@@ -36,7 +36,8 @@ h2 { font-size: 1rem; margin: 16px 0 8px; color: var(--muted); text-transform: u
 .example-note { color: var(--muted); font-size: 0.9rem; margin: 8px 0; }
 
 .lane-section { margin: 8px 0; }
-.lane-wrap { height: 58vh; min-height: 320px; background: #000; border-radius: 10px; overflow: hidden; touch-action: none; }
+.lane-wrap { position: relative; height: 58vh; min-height: 320px; background: #000; border-radius: 10px; overflow: hidden; touch-action: none; }
+.lane-reset { position: absolute; top: 8px; right: 8px; min-height: var(--touch); padding: 0 12px; background: #000c; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); }
 .toggle input { min-height: auto; width: 22px; height: 22px; }
 
