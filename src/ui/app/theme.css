@@ -95,3 +95,19 @@ h2 { font-size: 1rem; margin: 16px 0 8px; color: var(--muted); text-transform: u
 .constants th, .constants td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #243045; vertical-align: top; }
 .src-unset td:last-child { color: var(--warn); }
 .src-diagram td:last-child, .src-userSupplied td:last-child { color: var(--info); }
+
+/* Generator and compare (Phase 3) */
+.screen-title { font-size: 1.3rem; margin: 8px 0 2px; }
+.screen-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; }
+.gen-exit { margin: 4px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.gen-rows { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 10px; }
+.gen-row { background: var(--panel); border-radius: 12px; padding: 8px 12px; }
+.gen-row h3 { margin: 4px 0; font-size: 1rem; }
+.gen-base { outline: 2px solid var(--accent); }
+.use-line { display: inline-flex; align-items: center; gap: 8px; }
+.slides { border: 1px solid #334155; border-radius: 8px; }
+.slide-row { display: flex; align-items: flex-end; gap: 8px; }
+.slide-row .field { flex: 1; }
+.slide-row .secondary { margin: 0 0 8px; }
+.slide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tabbar button { font-size: 0.85rem; padding: 0 4px; }

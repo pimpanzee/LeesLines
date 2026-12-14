@@ -23,6 +23,7 @@ import {
   type Traced,
 } from './result';
 import { solve } from './solver';
+import { approachIssues } from './validate';
 import type { Board, Feet, Hand } from './types';
 
 /** Eye boards per foot board: 1 − y_target / y_exit (spec §7). */
@@ -114,18 +115,22 @@ export function compareAngles(input: CompareInput, cfg: LaneConfig): Result<Comp
   if (!baseRaw.ok) return baseRaw;
   const b = baseRaw.value;
 
-  const toRow = (delta: number, raw: Raw): CompareRow => ({
-    laydownDelta: delta,
-    laydown: traced(raw.laydown, delta === 0 ? 'user' : 'derived', 'base laydown + move', { base: b.laydown, move: delta }),
-    slide: slideFromLaydown(raw.laydown, offset),
-    visualTarget: traced(raw.vt, 'derived', 'line through laydown and exit, at the visual target distance'),
-    focal: traced(raw.focal, 'derived', 'line through laydown and exit, at the focal distance'),
-    focalLocation: raw.focalLocation,
-    visualTargetDelta: traced(raw.vt - b.vt, 'derived', 'visual target − base visual target', { vt: raw.vt, base: b.vt }),
-    focalDelta: traced(raw.focal - b.focal, 'derived', 'focal − base focal', { focal: raw.focal, base: b.focal }),
-    angleDegrees: raw.angle,
-    issues: raw.issues,
-  });
+  const toRow = (delta: number, raw: Raw): CompareRow => {
+    const slide = slideFromLaydown(raw.laydown, offset);
+    return {
+      laydownDelta: delta,
+      laydown: traced(raw.laydown, delta === 0 ? 'user' : 'derived', 'base laydown + move', { base: b.laydown, move: delta }),
+      slide,
+      visualTarget: traced(raw.vt, 'derived', 'line through laydown and exit, at the visual target distance'),
+      focal: traced(raw.focal, 'derived', 'line through laydown and exit, at the focal distance'),
+      focalLocation: raw.focalLocation,
+      visualTargetDelta: traced(raw.vt - b.vt, 'derived', 'visual target − base visual target', { vt: raw.vt, base: b.vt }),
+      focalDelta: traced(raw.focal - b.focal, 'derived', 'focal − base focal', { focal: raw.focal, base: b.focal }),
+      angleDegrees: raw.angle,
+      // A slide off the approach warns here as everywhere else (spec §5).
+      issues: slide.status === 'ok' ? [...approachIssues('slide position', slide.value.value, cfg), ...raw.issues] : raw.issues,
+    };
+  };
 
   const rows: CompareRow[] = [];
   for (const d of deltas) {

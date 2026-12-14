@@ -31,11 +31,11 @@ export function roundToStep(value: number, step: number, cfg: LaneConfig): numbe
   return rounded === 0 ? 0 : rounded;
 }
 
-function format(value: number, step: number, cfg: LaneConfig, suffix = ''): DisplayValue {
+function format(value: number, step: number, cfg: LaneConfig, suffix = '', decimals = cfg.display.decimals): DisplayValue {
   if (!Number.isFinite(value)) return noValue;
   const rounded = roundToStep(value, step, cfg);
   if (!Number.isFinite(rounded)) return noValue;
-  return { shown: `${rounded.toFixed(cfg.display.decimals)}${suffix}`, rounded, exact: value };
+  return { shown: `${rounded.toFixed(decimals)}${suffix}`, rounded, exact: value };
 }
 
 /** A position on the lane: nearest 0.5 board. */
@@ -65,6 +65,11 @@ export function displayAngle(deg: number, cfg: LaneConfig): DisplayValue {
 /** A distance in feet: nearest 0.1 ft, e.g. "60.9 ft". */
 export function displayFeet(y: number, cfg: LaneConfig): DisplayValue {
   return format(y, cfg.display.feetStep, cfg, ' ft');
+}
+
+/** The feet:eyes ratio: nearest 0.01 (decision AE), e.g. 0.625 → "0.63". */
+export function displayRatio(r: number, cfg: LaneConfig): DisplayValue {
+  return format(r, cfg.display.ratioStep, cfg, '', cfg.display.ratioDecimals);
 }
 
 /** Significant digits kept in the "exact" view: drops floating-point noise like −3.799999999999997. */

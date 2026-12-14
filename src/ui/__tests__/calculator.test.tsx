@@ -108,6 +108,19 @@ describe('Calculator', () => {
   });
 });
 
+describe('Number fields', () => {
+  it('clearing a locked board and retyping never shows NaN', async () => {
+    const user = userEvent.setup();
+    render(<Calculator cfg={cfg} />);
+    const f = screen.getByRole('textbox', { name: /visual target board/i });
+    await user.clear(f);
+    expect(f).toHaveValue('');
+    await user.type(f, '20');
+    expect(f).toHaveValue('20');
+    expect(chip('Visual target board')).toHaveTextContent('20.0');
+  });
+});
+
 describe('Lane gestures', () => {
   const center = (id: string) => {
     const dot = screen.getByTestId(`marker-${id}`).querySelectorAll('circle')[0] as SVGCircleElement;

@@ -30,8 +30,14 @@ const POINT_ORDER: readonly PointId[] = ['laydown', 'visualTarget', 'exit', 'foc
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Standalone calculator with its own state (tests and embedding). */
 export function Calculator({ cfg }: { cfg: LaneConfig }) {
   const [state, dispatch] = useReducer(calcReducer, INITIAL_STATE);
+  return <CalculatorScreen cfg={cfg} state={state} dispatch={dispatch} />;
+}
+
+/** The calculator on shared session state (decision AC). */
+export function CalculatorScreen({ cfg, state, dispatch }: { cfg: LaneConfig; state: CalcState; dispatch: Dispatch<CalcAction> }) {
   const view = useMemo(() => computeCalc(state, cfg), [state, cfg]);
 
   return (
@@ -78,15 +84,7 @@ export function Calculator({ cfg }: { cfg: LaneConfig }) {
 
       <section className="inputs" aria-label="Inputs">
         <h2>Inputs</h2>
-        <NumberField label="Pattern length" unit="ft" value={state.patternLength} onChange={(v) => dispatch({ type: 'setPatternLength', value: v })} />
-        <NumberField
-          label="Visual target distance"
-          unit="ft"
-          value={state.visualTargetY}
-          onChange={(v) => dispatch({ type: 'setVisualTargetY', value: v ?? Number.NaN })}
-        />
-        <ArrowPicker cfg={cfg} currentY={state.visualTargetY} dispatch={dispatch} />
-        {state.mode === 'extended' ? <FocalPicker focal={state.focal} dispatch={dispatch} /> : <KegelFocalPicker state={state} dispatch={dispatch} />}
+        <SharedInputs cfg={cfg} state={state} dispatch={dispatch} />
         {state.mode === 'extended' && (
           <NumberField
             label="Laydown offset"
@@ -113,7 +111,24 @@ export function Calculator({ cfg }: { cfg: LaneConfig }) {
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+/** Inputs shared by the Calculator and the Generator (decision AC). */
+export function SharedInputs({ cfg, state, dispatch }: { cfg: LaneConfig; state: CalcState; dispatch: Dispatch<CalcAction> }) {
+  return (
+    <>
+      <NumberField label="Pattern length" unit="ft" value={state.patternLength} onChange={(v) => dispatch({ type: 'setPatternLength', value: v })} />
+      <NumberField
+        label="Visual target distance"
+        unit="ft"
+        value={state.visualTargetY}
+        onChange={(v) => dispatch({ type: 'setVisualTargetY', value: v ?? Number.NaN })}
+      />
+      <ArrowPicker cfg={cfg} currentY={state.visualTargetY} dispatch={dispatch} />
+      {state.mode === 'extended' ? <FocalPicker focal={state.focal} dispatch={dispatch} /> : <KegelFocalPicker state={state} dispatch={dispatch} />}
+    </>
+  );
+}
+
+export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
@@ -126,7 +141,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 }
 
 /** A board with its distance next to it, always (spec §2). */
-function BoardAt({ name, x, y, cfg, size }: { name: string; x: Traced; y: Traced; cfg: LaneConfig; size?: 'large' | 'normal' }) {
+export function BoardAt({ name, x, y, cfg, size }: { name: string; x: Traced; y: Traced; cfg: LaneConfig; size?: 'large' | 'normal' }) {
   return (
     <span className="board-at">
       <ValueChip name={`${name} board`} display={displayBoard(x.value, cfg)} traced={x} size={size ?? 'normal'} />
@@ -160,7 +175,7 @@ function ExtendedResults({ state, view, cfg, dispatch }: { state: CalcState; vie
   );
 }
 
-function StatusMessage({ r }: { r: Exclude<CalcView, { mode: 'kegel' }>['solve'] }) {
+export function StatusMessage({ r }: { r: Exclude<CalcView, { mode: 'kegel' }>['solve'] }) {
   if (r.status === 'underLocked') return <p className="status status-warn">{r.message}. Lock another point below.</p>;
   if (r.status === 'missing') return <p className="status status-warn">{r.message}</p>;
   if (r.status === 'invalid') return <p className="status status-error">Can't build a line from these inputs. See the messages below.</p>;
@@ -279,7 +294,7 @@ function PrimaryPicker({ state, dispatch }: { state: CalcState; dispatch: Dispat
   );
 }
 
-function ArrowPicker({ cfg, currentY, dispatch }: { cfg: LaneConfig; currentY: number; dispatch: Dispatch<CalcAction> }) {
+export function ArrowPicker({ cfg, currentY, dispatch }: { cfg: LaneConfig; currentY: number; dispatch: Dispatch<CalcAction> }) {
   return (
     <div className="arrow-picker" role="group" aria-label="Set the distance from an arrow">
       <span className="field-label">At an arrow</span>
@@ -304,7 +319,7 @@ function ArrowPicker({ cfg, currentY, dispatch }: { cfg: LaneConfig; currentY: n
   );
 }
 
-function FocalPicker({ focal, dispatch }: { focal: FocalSpec; dispatch: Dispatch<CalcAction> }) {
+export function FocalPicker({ focal, dispatch }: { focal: FocalSpec; dispatch: Dispatch<CalcAction> }) {
   const setKind = (kind: FocalSpec['kind']) => {
     const next: FocalSpec = kind === 'pinPart' ? { kind, pin: 3, part: 'outsideEdge' } : kind === 'deckBoard' ? { kind } : { kind };
     dispatch({ type: 'setFocal', focal: next });
@@ -371,7 +386,7 @@ function PinPartSelect({ pin, part, onChange }: { pin: PinNumber; part: PinPart;
   );
 }
 
-function KegelFocalPicker({ state, dispatch }: { state: CalcState; dispatch: Dispatch<CalcAction> }) {
+export function KegelFocalPicker({ state, dispatch }: { state: CalcState; dispatch: Dispatch<CalcAction> }) {
   return (
     <fieldset className="focal-picker">
       <legend>Focal point (pin part)</legend>

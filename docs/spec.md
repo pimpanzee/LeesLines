@@ -299,3 +299,12 @@ Resolved with the owner before Phase 1. The sections above already include these
 | AA | First screen | Extended mode with golden test T3 (PL 40, exit 9, VT 25 at 15 ft), labeled "example line" |
 | AB | Offset and drift before Phase 4 | Session-only fields, blank by default, so feet show the named gaps |
 
+
+### Phase 3 decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| AC | Generator and compare inputs | Shared with the calculator (pattern length, visual target distance, focal, laydown offset, hand). Compare runs on the calculator's current line. The generator adds only its slide list and an optional exit-board override (blank = Kegel default) |
+| AD | Navigation | Four bottom tabs: Calculator · Generator · Compare · How it works |
+| AE | Feet:eyes ratio display | 2 decimals (0.63); the exact value on tap (0.625) |
+| AF | "Use this line" (app extension) | A generator row button: switches the calculator to Extended mode, locks that row's laydown and exit, unlocks visual target and focal, clears the primary pair, sets the row's focal, and opens the calculator |

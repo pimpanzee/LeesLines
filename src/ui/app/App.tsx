@@ -1,26 +1,39 @@
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import { DEFAULT_CONFIG } from '../../geometry/index';
-import { Calculator } from '../screens/Calculator';
+import { CalculatorScreen } from '../screens/Calculator';
+import { Compare } from '../screens/Compare';
+import { Generator } from '../screens/Generator';
 import { HowCalculated } from '../screens/HowCalculated';
+import { calcReducer, INITIAL_STATE } from '../state/calculator';
+import { genReducer, initialGenState } from '../state/generator';
 
-type Tab = 'calculator' | 'how';
+type Tab = 'calculator' | 'generator' | 'compare' | 'how';
 
-/** Decision X: only built screens appear in the nav. */
+/** Decision AD: four tabs. */
 const TABS: readonly [Tab, string][] = [
   ['calculator', 'Calculator'],
+  ['generator', 'Generator'],
+  ['compare', 'Compare'],
   ['how', 'How it works'],
 ];
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('calculator');
   const cfg = DEFAULT_CONFIG;
+  const [tab, setTab] = useState<Tab>('calculator');
+  // Session state shared by every screen (decision AC).
+  const [calc, calcDispatch] = useReducer(calcReducer, INITIAL_STATE);
+  const [gen, genDispatch] = useReducer(genReducer, cfg, initialGenState);
   return (
     <div className="app">
       <main className="screen">
-        {/* Calculator stays mounted so its inputs survive a visit to the other tab. */}
+        {/* The calculator stays mounted so the lane keeps its zoom across tabs. */}
         <div hidden={tab !== 'calculator'}>
-          <Calculator cfg={cfg} />
+          <CalculatorScreen cfg={cfg} state={calc} dispatch={calcDispatch} />
         </div>
+        {tab === 'generator' && (
+          <Generator cfg={cfg} calc={calc} calcDispatch={calcDispatch} gen={gen} genDispatch={genDispatch} onUseLine={() => setTab('calculator')} />
+        )}
+        {tab === 'compare' && <Compare cfg={cfg} calc={calc} />}
         {tab === 'how' && <HowCalculated cfg={cfg} />}
       </main>
       <nav className="tabbar" aria-label="Main">

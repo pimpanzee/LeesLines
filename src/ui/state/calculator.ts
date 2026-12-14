@@ -99,6 +99,8 @@ export type CalcAction =
   | { type: 'dragPoint'; id: MarkerId; x: number; y: number; cfg: LaneConfig; steps: DragSteps }
   /** A tapped board, given to the active point (spec §6). */
   | { type: 'assignBoard'; board: number; cfg: LaneConfig }
+  /** Decision AF: load a generator row into the calculator. */
+  | { type: 'useLine'; laydown: number; exit: number; focal: FocalSpec }
   | { type: 'reset' };
 
 function touched(state: CalcState, patch: Partial<CalcState>): CalcState {
@@ -149,9 +151,26 @@ export function calcReducer(state: CalcState, action: CalcAction): CalcState {
       return dragPoint(state, action.id, action.x, action.y, action.cfg, action.steps);
     case 'assignBoard':
       return placeBoard(state, state.activePoint, action.board, action.cfg);
+    case 'useLine':
+      return touched(state, {
+        mode: 'extended',
+        focal: action.focal,
+        primary: null,
+        points: {
+          laydown: { locked: true, x: action.laydown },
+          visualTarget: UNLOCKED,
+          exit: { locked: true, x: action.exit },
+          focal: UNLOCKED,
+        },
+      });
     case 'reset':
       return INITIAL_STATE;
   }
+}
+
+/** The focal the current mode uses: Kegel mode always aims at a pin part. */
+export function activeFocal(state: CalcState): FocalSpec {
+  return state.mode === 'kegel' ? { kind: 'pinPart', pin: state.kegelFocal.pin, part: state.kegelFocal.part } : state.focal;
 }
 
 function snap(v: number, step: number): number {

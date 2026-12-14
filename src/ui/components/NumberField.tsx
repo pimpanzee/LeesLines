@@ -21,14 +21,19 @@ function same(a: number | null, b: number | null): boolean {
   return a === b || (a !== null && b !== null && Number.isNaN(a) && Number.isNaN(b));
 }
 
+function toText(value: number | null): string {
+  return value === null || Number.isNaN(value) ? '' : String(value);
+}
+
 export function NumberField({ label, value, onChange, unit, placeholder, hint }: Props) {
   const id = useId();
-  const [text, setText] = useState(value === null ? '' : String(value));
+  const [text, setText] = useState(toText(value));
   const [lastValue, setLastValue] = useState(value);
   // Follow external changes (e.g. reset) without clobbering what is being typed.
+  // A NaN from outside has no number to show (it is a blank or bad entry the parent stored), so the text stays.
   if (!same(value, lastValue)) {
     setLastValue(value);
-    if (!same(parseNumber(text), value)) setText(value === null ? '' : String(value));
+    if (!(value !== null && Number.isNaN(value)) && !same(parseNumber(text), value)) setText(toText(value));
   }
   return (
     <label className="field" htmlFor={id}>

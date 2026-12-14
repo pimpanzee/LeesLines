@@ -70,6 +70,9 @@ export interface LaneConfig {
     /** Distances (y) in ft: not in the spec; app choice, Phase 2. */
     readonly feetStep: number;
     readonly decimals: number;
+    /** Feet:eyes ratio (decision AE): app choice, Phase 3. */
+    readonly ratioStep: number;
+    readonly ratioDecimals: number;
     /** Guards half-way ties against floating-point error, e.g. 0.25 / 0.1. */
     readonly tieEpsilon: number;
   };
@@ -109,7 +112,7 @@ export const DEFAULT_CONFIG: LaneConfig = {
   approachMaxBoard: 39,
   sameYEpsilonFt: 1e-6,
   maxAbsInput: 1e9,
-  display: { boardStep: 0.5, deltaStep: 0.1, angleStepDeg: 0.1, feetStep: 0.1, decimals: 1, tieEpsilon: 1e-9 },
+  display: { boardStep: 0.5, deltaStep: 0.1, angleStepDeg: 0.1, feetStep: 0.1, decimals: 1, ratioStep: 0.01, ratioDecimals: 2, tieEpsilon: 1e-9 },
   generatorDefaultSlides: [25, 30, 35, 40],
   compareDeltas: [-5, 5],
 };

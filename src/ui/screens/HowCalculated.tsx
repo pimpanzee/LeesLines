@@ -45,10 +45,29 @@ export function HowCalculated({ cfg }: { cfg: LaneConfig }) {
         measurement is missing the app says which one, and doesn&apos;t guess.
       </p>
 
+      <h2>Generator</h2>
+      <p>
+        One line per slide position, all through the same exit point (Kegel default: pattern length −{' '}
+        {cfg.kegel.exitOffsetFt}, or your own exit board). Each slide gives a laydown through your laydown offset, and the
+        line through that laydown and the exit point gives the visual target, focal point and angle. Without a laydown
+        offset there is no laydown, so the generator shows no numbers. Default slides:{' '}
+        {cfg.generatorDefaultSlides.join(', ')}. A slide past board 39 is off the approach and always warns. &quot;Use this
+        line&quot; is an app extension: it locks that row&apos;s laydown and exit point in the Calculator.
+      </p>
+
+      <h2>Compare angles</h2>
+      <p>
+        Holds the Calculator&apos;s exit point fixed and moves the laydown by{' '}
+        {cfg.compareDeltas.map((d) => (d > 0 ? `+${d}` : `${d}`)).join(' and ')} boards. While the laydown offset stays the
+        same, a slide move is the same laydown move, so this works without an offset; the slide board itself needs one.
+        The feet:eyes ratio is 1 − visual target distance / exit distance: how many boards your eyes move for each board
+        your feet move.
+      </p>
+
       <h2>Rounding</h2>
       <p>
-        Boards show to the nearest half board, differences to 0.1 board, angles to 0.1°, distances to 0.1 ft. Tap any
-        number to see the exact value and what it came from.
+        Boards show to the nearest half board, differences to 0.1 board, angles to 0.1°, distances to 0.1 ft, and the
+        feet:eyes ratio to 0.01. Tap any number to see the exact value and what it came from.
       </p>
 
       <h2>Active constants</h2>

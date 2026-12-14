@@ -8,6 +8,7 @@ import {
   displayBoard,
   displayBoardAbsolute,
   displayDelta,
+  displayRatio,
   feetChain,
   feetToEyesRatio,
   formatExact,
@@ -392,6 +393,29 @@ describe('display (decision E)', () => {
   it('shows angles to 0.1° and non-finite values as a dash', () => {
     expect(displayAngle(2.2344, cfg).shown).toBe('2.2°');
     expect(displayBoard(NaN, cfg)).toEqual({ shown: '—', rounded: null, exact: null });
+  });
+});
+
+describe('compareAngles approach warning', () => {
+  it('warns when a compared slide is off the approach, only once the offset gives a slide', () => {
+    const base = { hand: 'right' as const, patternLength: 40, exitBoard: 9, visualTargetY: 15, focal: { kind: 'offLane' as const }, laydown: 34.6 };
+    const withOffset = compareAngles({ ...base, laydownOffset: 6 }, cfg);
+    if (!withOffset.ok) throw new Error('expected ok');
+    const codes = (d: number) => withOffset.value.rows.find((r) => r.laydownDelta === d)?.issues.map((i) => i.code) ?? [];
+    expect(codes(5)).toContain('OFF_APPROACH');
+    expect(codes(-5)).not.toContain('OFF_APPROACH');
+    const noOffset = compareAngles(base, cfg);
+    if (!noOffset.ok) throw new Error('expected ok');
+    expect(noOffset.value.rows.flatMap((r) => r.issues).some((i) => i.code === 'OFF_APPROACH')).toBe(false);
+  });
+});
+
+describe('displayRatio (decision AE)', () => {
+  it('shows two decimals, ties away from zero, and keeps the exact value', () => {
+    expect(displayRatio(0.625, cfg)).toEqual({ shown: '0.63', rounded: 0.63, exact: 0.625 });
+    expect(displayRatio(0.5, cfg).shown).toBe('0.50');
+    expect(displayRatio(-0.125, cfg).shown).toBe('-0.13');
+    expect(displayRatio(Number.NaN, cfg).shown).toBe('—');
   });
 });
 
